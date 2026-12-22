@@ -216,7 +216,7 @@ async fn bg_update(
     for json_file in json_files.values() {
         match tls::Report::from_slice(&json_file.data) {
             Ok(report) => {
-                let dupl_key = format!("{}:{}", report.organization_name, report.report_id);
+                let dupl_key = report.duplicate_key();
                 let rwi = TlsReportWithMailId {
                     report,
                     mail_id: json_file.mail_id.clone(),

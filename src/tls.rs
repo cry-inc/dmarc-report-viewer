@@ -167,6 +167,28 @@ impl Report {
     pub fn from_slice(json_file: &[u8]) -> Result<Report> {
         serde_json::from_slice(json_file).context("Failed to parse JSON as SMTP TLS report")
     }
+
+    /// Returns the key used to detect duplicated reports, consisting of
+    /// organization name, policy domains and report ID joined by colons.
+    /// The domains are included because RFC 8460 does not clearly define the
+    /// scope in which report IDs are unique, so they might be reused for
+    /// reports to other domains. A report can contain multiple policies,
+    /// so the domains are sorted and deduplicated to be independent of order.
+    pub fn duplicate_key(&self) -> String {
+        let mut domains: Vec<String> = self
+            .policies
+            .iter()
+            .map(|p| p.policy.policy_domain.to_lowercase())
+            .collect();
+        domains.sort_unstable();
+        domains.dedup();
+        format!(
+            "{}:{}:{}",
+            self.organization_name,
+            domains.join(","),
+            self.report_id
+        )
+    }
 }
 
 #[cfg(test)]
