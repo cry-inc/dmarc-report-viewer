@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tokio::net::TcpStream;
 use tokio_rustls::TlsConnector;
 use tokio_rustls::client::TlsStream;
+use tokio_rustls::rustls::crypto::aws_lc_rs;
 use tokio_rustls::rustls::pki_types::ServerName;
 use tokio_rustls::rustls::{ClientConfig, RootCertStore};
 use tokio_util::either::Either;
@@ -118,9 +119,12 @@ async fn create_stream(
     // Create a TLS stream for HTTPS
     let cert_iter = webpki_roots::TLS_SERVER_ROOTS.iter().cloned();
     let root_cert_store = RootCertStore::from_iter(cert_iter);
-    let client_config = ClientConfig::builder()
-        .with_root_certificates(root_cert_store)
-        .with_no_client_auth();
+    let client_config =
+        ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+            .with_safe_default_protocol_versions()
+            .context("Failed to configure TLS protocol versions")?
+            .with_root_certificates(root_cert_store)
+            .with_no_client_auth();
     let connector = TlsConnector::from(Arc::new(client_config));
     let dns_name =
         ServerName::try_from(host.to_string()).context("Failed to get DNS name from host")?;
