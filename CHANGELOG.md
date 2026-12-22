@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.7.3] - 2026-12-22
+* Fixed duplication detection of DMARC reports (see issue #108).
+* Added `time_span` query parameter for summary endpoint again (see issue #105).
+* Renamed "Issues" filter in Mail Sources to "Problems" for better UX consistency.
+* Updated Cargo dependencies.
+
 ## [2.7.2] - 2026-11-16
 * Fix: Do not flag SPF `None` and `Neutral` results as problematic in mail sources (see issue #102).
 
