@@ -349,6 +349,19 @@ impl Report {
     pub fn from_slice(xml_file: &[u8]) -> Result<Report> {
         quick_xml::de::from_reader(xml_file).context("Failed to parse XML as DMARC report")
     }
+
+    /// Returns the key used to detect duplicated reports, consisting of
+    /// organization name, policy domain and report ID joined by colons.
+    /// The domain is required because report IDs only have to be unique among
+    /// reports to the same domain (see RFC 9990, section 3.5.1).
+    pub fn duplicate_key(&self) -> String {
+        format!(
+            "{}:{}:{}",
+            self.report_metadata.org_name,
+            self.policy_published.domain.to_lowercase(),
+            self.report_metadata.report_id
+        )
+    }
 }
 
 #[cfg(test)]

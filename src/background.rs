@@ -157,10 +157,7 @@ async fn bg_update(
     for xml_file in xml_files.values() {
         match dmarc::Report::from_slice(&xml_file.data) {
             Ok(report) => {
-                let dupl_key = format!(
-                    "{}:{}",
-                    report.report_metadata.org_name, report.report_metadata.report_id
-                );
+                let dupl_key = report.duplicate_key();
                 let rwi = DmarcReportWithMailId {
                     report,
                     mail_id: xml_file.mail_id.clone(),
@@ -169,9 +166,10 @@ async fn bg_update(
                 if !config.disable_duplicate_filter {
                     if let Some(found_hash) = dmarc_duplication_map.get(&dupl_key) {
                         trace!(
-                            "Found duplicated DMARC report with ID {} by organization {} in mail {}",
+                            "Found duplicated DMARC report with ID {} by organization {} for domain {} in mail {}",
                             rwi.report.report_metadata.report_id,
                             rwi.report.report_metadata.org_name,
+                            rwi.report.policy_published.domain,
                             xml_file.mail_id
                         );
                         if let Some(mail) = mails.get_mut(&xml_file.mail_id) {
