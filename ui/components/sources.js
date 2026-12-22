@@ -34,9 +34,9 @@ export class Sources extends LitElement {
             const lcDomain = this.params.domain.toLowerCase();
             this.sources = this.sources.filter(s => s.domain.toLowerCase() === lcDomain);
         }
-        if (this.params.issues === "true") {
+        if (this.params.flagged === "true") {
             this.sources = this.sources.filter(s => s.issues.length > 0);
-        } else if (this.params.issues === "false") {
+        } else if (this.params.flagged === "false") {
             this.sources = this.sources.filter(s => s.issues.length === 0);
         }
         if (this.params.type) {
@@ -136,13 +136,13 @@ export class Sources extends LitElement {
             <h1>Mail Sources</h1>
             <div>
                 Filters:
-                <drv-dropdown-select class="ml" title="Issues"
+                <drv-dropdown-select class="ml" title="Problems"
                     .items="${[
-                        { value: "", displayName: "All", selected: !["true", "false"].includes(this.params.issues) },
-                        { value: "true", displayName: "Yes", selected: this.params.issues === "true" },
-                        { value: "false", displayName: "No", selected: this.params.issues === "false" },
+                        { value: "", displayName: "All", selected: !["true", "false"].includes(this.params.flagged) },
+                        { value: "true", displayName: "Yes", selected: this.params.flagged === "true" },
+                        { value: "false", displayName: "No", selected: this.params.flagged === "false" },
                     ]}"
-                    .onChange="${(value) => setHashQueryParams("#/sources", "issues", value)}"></drv-dropdown-select>
+                    .onChange="${(value) => setHashQueryParams("#/sources", "flagged", value)}"></drv-dropdown-select>
                 <drv-dropdown-select title="Type"
                     .items="${[
                         { value: "", displayName: "All", selected: !this.params.type },
@@ -169,7 +169,7 @@ export class Sources extends LitElement {
                     <th class="help" title="How often this IP was mentioned in a DMARC or SMTP TLS report">Count</th>
                     <th class="sm-hidden">Domain</th>
                     <th class="sm-hidden help" title="Report Types">Types</th>
-                    <th class="xs-hidden help" title="Issues detected in reports from this IP">Issues</th>
+                    <th class="xs-hidden help" title="Problems detected in reports from this IP">Problems</th>
                 </tr>
                 ${this.sources.length !== 0 ? this.sources.map((source) =>
                     html`<tr> 
