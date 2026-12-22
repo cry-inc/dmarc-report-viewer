@@ -4,6 +4,7 @@ use crate::tls::{FailureResultType, PolicyType, TlsResultType};
 use axum::Json;
 use axum::extract::{Query, State};
 use axum::response::IntoResponse;
+use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -11,8 +12,15 @@ use tokio::sync::RwLock;
 
 #[derive(Deserialize, Debug)]
 pub struct SummaryFilters {
+    /// Number of hours from current time backwards to include.
+    /// Everything older will be excluded.
+    /// None or a value of zero means the filter is disabled!
+    /// If combined with `after`, the more restrictive filter wins.
+    time_span: Option<u64>,
+
     /// Unix timestamp in seconds.
     /// If set, reports ending before this are excluded.
+    /// If combined with `time_span`, the more restrictive filter wins.
     after: Option<i64>,
 
     /// Unix timestamp in seconds.
@@ -32,6 +40,22 @@ impl SummaryFilters {
             .and_then(|s| urlencoding::decode(s).ok())
             .map(|s| s.to_string());
     }
+
+    /// Combines `after` and `time_span` into a single lower time limit.
+    /// The more restrictive value wins.
+    /// Returns a Unix timestamp in seconds.
+    fn effective_after(&self, now: i64) -> Option<i64> {
+        let time_span_start = match self.time_span {
+            None | Some(0) => None,
+            Some(hours) => {
+                let secs = hours.saturating_mul(3600);
+                Some(now.saturating_sub_unsigned(secs))
+            }
+        };
+
+        // None is always smaller than Some, so this picks the latest existing limit
+        self.after.max(time_span_start)
+    }
 }
 
 pub async fn handler(
@@ -48,7 +72,7 @@ pub async fn handler(
         },
         guard.last_update,
         guard.next_update,
-        filters.after,
+        filters.effective_after(Utc::now().timestamp()),
         filters.before,
         filters.domain.clone(),
     );
